@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Ultimate Memory Box | Vijju</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&family=Poppins:wght@300;400;600&family=Lora:ital,wght@1,400;1,600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        :root {
+            --deep-red: #1a050a; --romantic-red: #D31027; --soft-pink: #FF4F81;
+            --glass: rgba(255, 255, 255, 0.05); --glass-border: rgba(255, 255, 255, 0.15);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; cursor: none; }
+        body { background-color: var(--deep-red); color: #fff; font-family: 'Poppins', sans-serif; overflow: hidden; }
+
+        #cursor {
+            width: 30px; height: 30px; background: radial-gradient(circle, var(--soft-pink), transparent);
+            border-radius: 50%; position: fixed; pointer-events: none; z-index: 100000;
+            display: flex; align-items: center; justify-content: center; transition: 0.1s;
+        }
+        #cursor::after { content: '❤'; font-size: 14px; color: white; }
+
+        /* --- Navigation (25 Tabs) --- */
+        #main-nav {
+            position: fixed; top: 15px; left: 50%; transform: translateX(-50%);
+            z-index: 1000; display: none; gap: 8px;
+            background: rgba(0,0,0,0.7); backdrop-filter: blur(25px);
+            padding: 10px 20px; border-radius: 50px; border: 1px solid var(--glass-border);
+            overflow-x: auto; max-width: 95vw; scrollbar-width: none;
+        }
+        #main-nav::-webkit-scrollbar { display: none; }
+
+        .tab-btn {
+            background: transparent; border: none; color: #fff;
+            padding: 10px 18px; border-radius: 30px; font-weight: 600;
+            font-size: 0.75rem; text-transform: uppercase; white-space: nowrap; transition: 0.3s;
+        }
+        .tab-btn.active { background: var(--romantic-red); box-shadow: 0 0 15px var(--romantic-red); }
+
+        /* --- Sections Styling --- */
+        .tab-content {
+            display: none; height: 100vh; width: 100vw;
+            flex-direction: column; align-items: center; justify-content: center;
+            padding: 100px 5%; animation: slideFade 0.8s ease;
+        }
+        .tab-content.active { display: flex; }
+        @keyframes slideFade { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+
+        .glass-card {
+            background: var(--glass); backdrop-filter: blur(40px);
+            padding: 3rem; border-radius: 40px; border: 1px solid var(--glass-border);
+            text-align: center; max-width: 700px; width: 90%; box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+        }
+
+        /* --- Memory Game --- */
+        .game-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 20px; }
+        .game-card { width: 70px; height: 70px; background: var(--glass); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; cursor: pointer; transition: 0.3s; }
+        .game-card.flipped { background: var(--romantic-red); }
+
+        /* --- Heartbeat Animation --- */
+        .heartbeat { font-size: 8rem; animation: pulse 1s infinite; color: var(--romantic-red); filter: drop-shadow(0 0 20px var(--romantic-red)); }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+
+        /* --- Infinity Loop --- */
+        .infinity { font-size: 5rem; color: var(--soft-pink); animation: rotate 4s linear infinite; }
+        @keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        input[type="password"] {
+            width: 100%; padding: 15px; margin: 25px 0; background: rgba(0,0,0,0.3);
+            border: 1px solid var(--romantic-red); border-radius: 12px; color: #fff; text-align: center; outline: none;
+        }
+        .btn-glow { padding: 15px 40px; border-radius: 50px; background: var(--romantic-red); color: #fff; border: none; font-weight: 700; cursor: pointer; }
+        #hero-canvas { position: fixed; inset: 0; z-index: -1; }
+    </style>
+</head>
+<body>
+
+    <div id="cursor"></div>
+    <canvas id="hero-canvas"></canvas>
+
+    <div id="lock-screen">
+        <div class="glass-card">
+            <h2 style="font-family: 'Playfair Display';">Welcome Vijju</h2>
+            <p>Enter our date to unlock 25 Surprises</p>
+            <input type="password" id="passInput">
+            <button class="btn-glow" onclick="validate()">Unlock</button>
+        </div>
+    </div>
+
+    <div id="music-popup" style="display:none;">
+        <div class="glass-card">
+            <h2>Experience with Music?</h2>
+            <button class="btn-glow" onclick="engage(true)">YES</button>
+            <button class="btn-glow" style="background:gray;" onclick="engage(false)">NO</button>
+        </div>
+    </div>
+
+    <audio id="vibeAudio" loop><source src="https://raw.githubusercontent.com/Titan-Files/Host/main/Dheema-Song.mp3"></audio>
+
+    <nav id="main-nav">
+        <button class="tab-btn active" onclick="showTab('home', this)">Home</button>
+        <button class="tab-btn" onclick="showTab('letter', this)">Letter</button>
+        <button class="tab-btn" onclick="showTab('priority', this)">Priority</button>
+        <button class="tab-btn" onclick="showTab('gallery', this)">Gallery</button>
+        <button class="tab-btn" onclick="showTab('cake', this)">Cake</button>
+        <button class="tab-btn" onclick="showTab('secret', this)">Secret</button>
+        <button class="tab-btn" onclick="showTab('game', this)">Game</button>
+        <button class="tab-btn" onclick="showTab('heartbeat', this)">Heartbeat</button>
+        <button class="tab-btn" onclick="showTab('infinity', this)">Infinity</button>
+        <button class="tab-btn" onclick="showTab('quiz', this)">Quiz</button>
+        <button class="tab-btn" onclick="showTab('hug', this)">Hug</button>
+        <button class="tab-btn" onclick="showTab('eyes', this)">Eyes</button>
+        <button class="tab-btn" onclick="showTab('trader', this)">Traders</button>
+        <button class="tab-btn" onclick="showTab('picchi', this)">My Picchi</button>
+        <button class="tab-btn" onclick="showTab('promises', this)">Promises</button>
+        <button class="tab-btn" onclick="showTab('titan', this)">Titan</button>
+        <button class="tab-btn" onclick="showTab('gold', this)">My Gold</button>
+        <button class="tab-btn" onclick="showTab('happiness', this)">Happiness</button>
+        <button class="tab-btn" onclick="showTab('trust', this)">Trust</button>
+        <button class="tab-btn" onclick="showTab('princess', this)">Princess</button>
+        <button class="tab-btn" onclick="showTab('journey', this)">Journey</button>
+        <button class="tab-btn" onclick="showTab('bday', this)">Birthday</button>
+        <button class="tab-btn" onclick="showTab('7th', this)">7th Class</button>
+        <button class="tab-btn" onclick="showTab('vibe', this)">Vibe</button>
+        <button class="tab-btn" onclick="showTab('future', this)">Future</button>
+    </nav>
+
+    <main id="content">
+        <div id="home" class="tab-content active"><h1>Oye Vijju ❤️</h1><p>Ready for a magical journey?</p></div>
+        
+        <div id="letter" class="tab-content"><div class="glass-card"><p id="typewriter"></p></div></div>
+
+        <div id="game" class="tab-content">
+            <h2>Match My Hearts</h2>
+            <div class="game-grid" id="gameGrid"></div>
+            <p id="gameStatus" style="margin-top: 15px;"></p>
+        </div>
+
+        <div id="heartbeat" class="tab-content">
+            <div class="heartbeat">❤️</div>
+            <p style="margin-top: 20px; font-family: 'Lora'; font-size: 1.5rem;">Prathi kshanam na gunde chappudu nithone...</p>
+        </div>
+
+        <div id="infinity" class="tab-content">
+            <div class="infinity">∞</div>
+            <h2 style="margin-top: 20px;">Infinite Love</h2>
+            <p>Ending leni mana payanam...</p>
+        </div>
+
+        <div id="quiz" class="tab-content">
+            <div class="glass-card">
+                <h3>Who is your favorite Titan?</h3>
+                <button class="btn-glow" onclick="confetti()" style="margin-top: 20px;">Me (Your Pichi Titan)</button>
+            </div>
+        </div>
+
+        <div id="hug" class="tab-content">
+            <button class="btn-glow" style="font-size: 2rem; padding: 40px;" onclick="sendHug()">Send Digital Hug 🫂</button>
+            <p id="hugMsg" style="margin-top: 20px;"></p>
+        </div>
+
+        <div id="priority" class="tab-content"><h2>My Priority</h2><p>Trust inka avari midha undadhu raa ✨</p></div>
+        <div id="gallery" class="tab-content"><h2>Gallery</h2><p>Memories in frames 🖼️</p></div>
+        <div id="cake" class="tab-content"><h2 onclick="confetti()">🎂 Click to Cut</h2></div>
+        <div id="secret" class="tab-content"><h2>Click 50 Times</h2><p onclick="loveTap()">❤️</p><p id="countDisplay">0</p></div>
+        <div id="eyes" class="tab-content"><h2>Eyes</h2><p>Ni eyes lo magic undi 🫠</p></div>
+        <div id="trader" class="tab-content"><h2>Traders</h2><p>Strong support for our success 📈</p></div>
+        <div id="picchi" class="tab-content"><h2>My Picchi</h2><p>Heart, Kutty, Princess 💖</p></div>
+        <div id="promises" class="tab-content"><h2>Promises</h2><p>Always together 🤝</p></div>
+        <div id="titan" class="tab-content"><h2>Titan</h2><p>Your protector forever ⚡</p></div>
+        <div id="gold" class="tab-content"><h2>Gold</h2><p>You are precious 💛</p></div>
+        <div id="happiness" class="tab-content"><h2>Joy</h2><p>Nuvve na happiness 💝</p></div>
+        <div id="trust" class="tab-content"><h2>Trust</h2><p>Solid nammakam 🤍</p></div>
+        <div id="princess" class="tab-content"><h2>Princess</h2><p>Treating you like a queen 👑</p></div>
+        <div id="journey" class="tab-content"><h2>Journey</h2><p>Since 7th class... ♾️</p></div>
+        <div id="bday" class="tab-content"><h2>Birthday</h2><p>Feb 22 Countdown! 🥳</p></div>
+        <div id="7th" class="tab-content"><h2>The Start</h2><p>How it all began... ✨</p></div>
+        <div id="vibe" class="tab-content"><h2>Music</h2><p>Our Vibe 🎵</p></div>
+        <div id="future" class="tab-content"><h2>Future</h2><p>Together always ♾️</p></div>
+    </main>
+
+    <script>
+        function validate() {
+            if(document.getElementById('passInput').value === "17-AUG-2026") {
+                document.getElementById('lock-screen').style.display='none';
+                document.getElementById('music-popup').style.display='flex';
+            }
+        }
+
+        function engage(m) {
+            if(m) document.getElementById('vibeAudio').play();
+            document.getElementById('music-popup').style.display='none';
+            document.getElementById('main-nav').style.display='flex';
+            document.getElementById('content').style.display='block';
+            initParticles();
+            initGame();
+        }
+
+        function showTab(id, b) {
+            document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(btn=>btn.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            b.classList.add('active');
+            if(id==='letter') startType();
+            confetti({particleCount: 50, origin: { y: 0.8 }});
+        }
+
+        // --- Memory Game Logic ---
+        const icons = ['❤️','💖','💎','👑','✨','🫠','💝','🧿'];
+        let gameCards = [...icons, ...icons];
+        let flipped = [];
+        function initGame() {
+            gameCards.sort(() => Math.random() - 0.5);
+            const grid = document.getElementById('gameGrid');
+            grid.innerHTML = '';
+            gameCards.forEach((icon, i) => {
+                const card = document.createElement('div');
+                card.className = 'game-card';
+                card.dataset.icon = icon;
+                card.dataset.index = i;
+                card.onclick = () => flipCard(card);
+                grid.appendChild(card);
+            });
+        }
+        function flipCard(card) {
+            if(flipped.length < 2 && !card.classList.contains('flipped')) {
+                card.innerHTML = card.dataset.icon;
+                card.classList.add('flipped');
+                flipped.push(card);
+                if(flipped.length === 2) {
+                    setTimeout(checkMatch, 500);
+                }
+            }
+        }
+        function checkMatch() {
+            if(flipped[0].dataset.icon === flipped[1].dataset.icon) {
+                confetti({particleCount: 20});
+            } else {
+                flipped.forEach(c => { c.innerHTML = ''; c.classList.remove('flipped'); });
+            }
+            flipped = [];
+        }
+
+        function sendHug() {
+            document.getElementById('hugMsg').innerText = "Warm Digital Hug Received! 🤗❤️";
+            confetti({particleCount: 150, spread: 70});
+        }
+
+        let tapCount = 0;
+        function loveTap() {
+            tapCount++;
+            document.getElementById('countDisplay').innerText = tapCount;
+            if(tapCount === 50) alert("I Love You So Much Vijju! ❤️");
+        }
+
+        const msg = "Advance happy birthday Vijju ❤️... By your pichi titan ❤️‍🩹";
+        let textIdx = 0;
+        function startType() { if(textIdx < msg.length) { document.getElementById('typewriter').innerHTML += msg.charAt(textIdx++); setTimeout(startType, 70); } }
+
+        const canvas = document.getElementById('hero-canvas');
+        const ctx = canvas.getContext('2d');
+        let parts = [];
+        function initParticles() {
+            canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+            for(let j=0; j<60; j++) parts.push({x:Math.random()*canvas.width, y:Math.random()*canvas.height, v:Math.random()*1+0.5});
+            loop();
+        }
+        function loop() {
+            ctx.clearRect(0,0,canvas.width,canvas.height);
+            parts.forEach(pt=>{pt.y+=pt.v; if(pt.y>canvas.height) pt.y=-10; ctx.fillStyle='#FF4F8133'; ctx.beginPath(); ctx.arc(pt.x,pt.y,2,0,Math.PI*2); ctx.fill();});
+            requestAnimationFrame(loop);
+        }
+
+        document.addEventListener('mousemove', e=>{
+            const cur=document.getElementById('cursor'); cur.style.left=e.clientX+'px'; cur.style.top=e.clientY+'px';
+        });
+    </script>
+</body>
+          </html>
+
